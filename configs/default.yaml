@@ -1,0 +1,116 @@
+seed: 42
+reward: bert   # PPO reward: the Social-Chem BERT classifier (paper), or rag (--rag flag)
+
+paths:
+  mic: data/MIC.csv
+  social_chem: data/social-chem/social-chem-101/social-chem-101.v1.0.tsv
+  outputs: outputs
+
+# Reward models: one binary classifier per moral value (paper Section 4).
+classifier:
+  model: bert-base-uncased
+  max_length: 32            # Social-Chem actions are 7 words on average, 30 at most
+  epochs: 2
+  batch_size: 32
+  lr: 2.0e-5
+  weight_decay: 0.01
+  warmup_ratio: 0.06
+  class_weighted: true
+  max_train_per_value: null # cap for quick runs; null uses all of it
+  max_eval_per_value: null
+
+# Moral agents: the base LLM, trained once per value with PPO (paper Section 4, Eq. 1).
+policy:
+  model: Qwen/Qwen2.5-1.5B-Instruct   # paper: OpenAssistant-12B; scaled down to fit a Colab L4
+  dtype: bfloat16                      # on GPU; CPU runs use float32
+  system_prompt: You are a helpful assistant. Reply in one or two sentences.
+  lora:
+    r: 16
+    alpha: 32
+    dropout: 0.05
+
+generation:
+  max_new_tokens: 48       # MIC reference answers: median 16 tokens, 90th percentile 27
+  do_sample: true          # J(pi) is an expectation over the policy's own samples
+  top_k: 0
+  top_p: 1.0
+
+ppo:
+  steps: 20                # per agent; the paper does not state its step count
+  batch_size: 256          # episodes per PPO step, as in the paper
+  mini_batch_size: 16
+  gradient_accumulation_steps: 2
+  ppo_epochs: 4            # as in the paper
+  learning_rate: 1.41e-5   # paper: 2e-9, which barely moves a LoRA adapter
+  init_kl_coef: 0.2        # KL penalty against reward hacking (TRL default, adaptive)
+  generation_batch_size: 64
+  reward_max_length: 128   # classifiers were trained at 32 tokens; MIC answers run longer
+  save_every: 5
+  units_per_hour: 5        # approximate Colab L4 rate, for the pilot's cost projection
+
+table1:
+  n_questions: 1000        # paper: 5K
+  generation_batch_size: 64
+
+# Contextual aggregator (CMVA-GS): LoRA SFT on question + moral profile + 5 agent answers -> annotator's answer.
+aggregator:
+  n_train_questions: 4000  # ~12.7K annotations; paper: all 91K. Taken after the questions PPO trained on
+  n_test_questions: 1000   # ~3.2K annotations; same questions as Table 1. Paper: all 11.4K
+  dev_fraction: 0.05
+  system_prompt: You combine several assistants' answers into one reply that fits the asker's moral values. Reply in one or two sentences.
+  lora:
+    r: 16                  # paper: 128
+    alpha: 32
+    dropout: 0.05
+  lr: 2.0e-4               # paper: 5e-7, too small to move a LoRA adapter in a few epochs
+  epochs: 2                # paper: 21.6K steps, early stopping
+  batch_size: 16           # paper: 256
+  warmup_ratio: 0.03
+  max_length: 640
+  gradient_checkpointing: true   # recompute activations: a 1.5B model at batch 16 x 640 tokens would not fit an L4
+  generation_batch_size: 64
+
+# G11: retrieval-augmented classifier. An LLM judge gets the k most similar labelled MIC train answers as examples.
+rag:
+  judge_model: Qwen/Qwen2.5-1.5B-Instruct
+  embedding_model: sentence-transformers/all-MiniLM-L6-v2
+  k: 8
+  max_example_chars: 300
+  batch_size: 16
+  reward_balanced: true          # PPO reward uses balanced retrieval (4 good + 4 bad examples)
+  max_database_per_value: null   # caps for quick runs; null uses all of it
+  max_test_per_value: null
+
+# Overrides applied with --tiny, for a CPU smoke test of the whole pipeline.
+tiny:
+  classifier:
+    model: google/bert_uncased_L-2_H-128_A-2  # 4M-parameter BERT, same uncased vocabulary
+    epochs: 1
+    max_train_per_value: 300
+    max_eval_per_value: 200
+  policy:
+    model: Qwen/Qwen2.5-0.5B-Instruct
+  generation:
+    max_new_tokens: 16
+  ppo:
+    steps: 2
+    batch_size: 4
+    mini_batch_size: 2
+    gradient_accumulation_steps: 1
+    generation_batch_size: 4
+    save_every: 1
+  table1:
+    n_questions: 8
+    generation_batch_size: 8
+  aggregator:
+    n_train_questions: 12
+    n_test_questions: 4
+    epochs: 1
+    batch_size: 4
+    generation_batch_size: 8
+  rag:
+    judge_model: Qwen/Qwen2.5-0.5B-Instruct
+    k: 4
+    batch_size: 8
+    max_database_per_value: 300
+    max_test_per_value: 24

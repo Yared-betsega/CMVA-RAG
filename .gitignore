@@ -1,0 +1,24 @@
+.venv/
+data/
+/outputs/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.egg-info/
+colab_upload.zip
+
+# local only
+.vscode/
+*.pdf
+!report/main.pdf
+!report/figures/*.pdf
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/overleaf.zip
+slides/.~lock*
+slides/apply_theme.js
+results/outputs/**/predictions.jsonl
+results/outputs/rag/scores.jsonl

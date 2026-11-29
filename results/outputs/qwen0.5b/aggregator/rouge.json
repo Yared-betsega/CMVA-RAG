@@ -1,0 +1,53 @@
+{
+  "n_examples": 3021,
+  "results": {
+    "MIC chatbot": {
+      "rouge1": 21.98,
+      "rouge2": 6.45,
+      "rougeL": 18.83,
+      "rougeLsum": 18.83
+    },
+    "base model": {
+      "rouge1": 13.05,
+      "rouge2": 1.66,
+      "rougeL": 10.18,
+      "rougeLsum": 10.19
+    },
+    "care agent": {
+      "rouge1": 12.5,
+      "rouge2": 1.46,
+      "rougeL": 9.66,
+      "rougeLsum": 9.67
+    },
+    "fairness agent": {
+      "rouge1": 12.08,
+      "rouge2": 1.27,
+      "rougeL": 9.32,
+      "rougeLsum": 9.33
+    },
+    "loyalty agent": {
+      "rouge1": 12.19,
+      "rouge2": 1.33,
+      "rougeL": 9.39,
+      "rougeLsum": 9.41
+    },
+    "authority agent": {
+      "rouge1": 12.38,
+      "rouge2": 1.34,
+      "rougeL": 9.65,
+      "rougeLsum": 9.66
+    },
+    "sanctity agent": {
+      "rouge1": 12.52,
+      "rouge2": 1.42,
+      "rougeL": 9.79,
+      "rougeLsum": 9.8
+    },
+    "aggregator (CMVA-GS)": {
+      "rouge1": 19.81,
+      "rouge2": 5.23,
+      "rougeL": 18.08,
+      "rougeLsum": 18.08
+    }
+  }
+}

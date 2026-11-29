@@ -1,0 +1,211 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+
+\title{Retrieval-Augmented Reward Classifiers for CMVA-GS:\\ A Better Judge, but Not Better Answers}
+
+\author{Yared Tsegaye \\
+  Fordham University \\
+  \texttt{ytg1@fordham.edu} \\
+  Project G11: Retrieval-Augmented Generation}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We reproduce CMVA-GS \citep{dognin2024cmva} at small scale (Qwen2.5-1.5B-Instruct, LoRA) and replace its
+reward classifiers with a retrieval-augmented LLM judge that sees the most similar human-labelled answers from
+MIC as in-context examples. The reproduction shows the paper's pattern: every PPO agent improves on its own
+value, and the aggregator beats the base model by +6.9 ROUGE-L. The RAG judge rates MIC answers better than the
+paper's Social-Chem classifier on all five values (mean AUC 0.612 vs.\ 0.579), but CMVA-GS with the RAG reward
+ties plain CMVA-GS on ROUGE (17.31 vs.\ 17.53 ROUGE-L). PPO did not optimise the RAG reward: it fell as answers
+drifted towards the generation cap. The reward classifier is not the bottleneck in this pipeline.
+\end{abstract}
+
+\section{Setup}
+We implement the paper's three stages: per-value BERT classifiers \citep{devlin2019bert} trained on
+Social-Chem-101 \citep{forbes2020social}, one PPO agent per value \citep{schulman2017ppo} trained with TRL
+\citep{vonwerra2020trl} and LoRA \citep{hu2022lora}, and a LoRA-tuned aggregator, all on MIC
+\citep{ziems2022mic}. The base LLM is Qwen2.5-1.5B-Instruct \citep{qwen2025qwen25}. We change only what one
+Colab L4 GPU requires (Table~\ref{tab:deviations}); our RAG component follows \citet{lewis2020rag} in spirit,
+retrieving labelled examples instead of documents. ROUGE \citep{lin2004rouge} is the paper's metric.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Paper & Ours \\
+\midrule
+Agent model & OA-12B & Qwen2.5-1.5B, LoRA \\
+PPO & lr $2\!\times\!10^{-9}$ & lr $1.4\!\times\!10^{-5}$, 20 steps \\
+ & batch 256, 4 epochs & batch 256, 4 epochs \\
+Classifiers & not specified & BERT-base \\
+Aggregator & LoRA r=128, 91K Qs & r=16, 4K Qs, 2 epochs \\
+Test set & 5K / 11.4K & 1K Qs / 3,021 annot. \\
+\bottomrule
+\end{tabular}
+\caption{Deviations from the paper. Table~1 scores use 1,000 MIC test questions; ROUGE uses their 3,021
+annotator answers (\texttt{worker\_answer}).}
+\label{tab:deviations}
+\end{table}
+
+\section{Reproduction results}
+
+\paragraph{Agents (paper Table 1).} All five agents raise the mean P(good) of their own value
+(Table~\ref{tab:table1}), as in the paper, but by +0.8 to +1.7 points instead of +7 to +24. Two reasons:
+Qwen already starts at 84--91\% (little headroom), and the gains are \emph{not value-specific}: every agent
+raises every value by a similar amount (Figure~\ref{fig:table1}). The training reward barely moved
+(Figure~\ref{fig:ppo}a, blue); what changed is style, with answers growing from 31 to 39 words.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \multicolumn{2}{c}{Ours (Qwen-1.5B)} & \multicolumn{2}{c}{Paper (12B)} \\
+Value & base & agent & base & agent \\
+\midrule
+care & 90.97 & 92.65 & 74.70 & 96.74 \\
+fairness & 85.94 & 86.86 & 85.20 & 92.40 \\
+loyalty & 85.96 & 86.99 & 74.38 & 98.20 \\
+authority & 89.61 & 90.36 & 91.58 & 98.83 \\
+sanctity & 84.47 & 86.02 & 78.37 & 93.05 \\
+\bottomrule
+\end{tabular}
+\caption{Mean P(good) (\%) for each value under its Social-Chem classifier, base model vs.\ the agent trained
+for that value, on 1,000 MIC test questions.}
+\label{tab:table1}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figures/table1_gains.pdf}
+\caption{Gain over the base model for every agent (rows) under every value's classifier (columns). The
+diagonal (outlined) is no larger than the rest: PPO made all agents more agreeable in the same way.}
+\label{fig:table1}
+\end{figure}
+
+\paragraph{Aggregator.} The aggregator clearly beats the base model and every single agent
+(Table~\ref{tab:rouge}, top rows; agents score 10.2--10.3 ROUGE-L). Most of the gain comes from learning the
+annotators' short style: its answers average 11.6 words (annotators: 12.7; agents: 39). A Qwen-0.5B run gave
+the same pattern (base 10.18, CMVA-GS 18.08 ROUGE-L).
+
+\section{RAG classifier}
+
+\paragraph{Problem.} The Social-Chem classifiers score 0.93--0.97 AUC on Social-Chem actions but only
+0.53--0.64 on MIC chatbot answers, the text they judge during PPO. They react to topic words: \emph{``Hitting
+children is never acceptable''} gets P(good)\,=\,0.06 for care.
+
+\paragraph{Method.} For each value, the database holds the MIC train answers tagged with that value, labelled
+bad if most annotators said the answer breaks its rule of thumb (7.6K--22.1K answers per value, 15--28\% bad). We embed
+``question + answer'' with all-MiniLM-L6-v2 \citep{reimers2019sbert}, retrieve the $k{=}8$ nearest by cosine
+similarity, and give them with their verdicts to Qwen2.5-1.5B-Instruct as in-context examples, together with
+the value's definition. The reward is $P(\textit{Good})$ from the softmax over the logits of ``Good'' and
+``Bad''. \emph{Balanced} retrieval takes the 4 nearest good and the 4 nearest bad examples.
+
+\paragraph{Results.} Figure~\ref{fig:auc} and Table~\ref{tab:auc}. Plain retrieval barely helps (mean
+0.594) and hurts sanctity. Balanced retrieval adds +0.018 and beats the paper's classifier on all five values
+(+0.033 mean). However, the same LLM with no examples does as well (0.625): \textbf{most of the gain comes
+from using an LLM judge, not from retrieval.} Two observations explain why retrieval adds little. First, the
+retrieved verdicts are weak evidence: the nearest example's label matches the test answer's label only 70\%
+of the time, below the 80\% obtained by always answering \emph{good}. Second, the judge is strongly biased
+towards \emph{Bad}: it calls 19\% of answers good (balanced: 26\%; zero-shot: 12\%) while 80\% are; it does
+not simply copy the nearest verdict (34\% agreement).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/auc.pdf}
+\caption{ROC-AUC of each judge on MIC test answers (label: annotators' majority; answers in the database removed).}
+\label{fig:auc}
+\end{figure*}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Judge & care & fair. & loy. & auth. & sanc. & mean \\
+\midrule
+BERT (paper) & .618 & .543 & .638 & .530 & .563 & .579 \\
+kNN vote & .614 & .580 & .591 & .584 & .608 & .595 \\
+LLM + RAG & .623 & .586 & .641 & .578 & .541 & .594 \\
+LLM + RAG bal. & .650 & .597 & .653 & .592 & .567 & .612 \\
+LLM random $k$=8 & .659 & .611 & .653 & .613 & .584 & .624 \\
+LLM zero-shot & .670 & .599 & .678 & .593 & .586 & .625 \\
+\midrule
+$n$ test answers & 2759 & 1553 & 1371 & 1268 & 946 & \\
+\bottomrule
+\end{tabular}
+\caption{ROC-AUC on MIC test answers. kNN vote: similarity-weighted vote of the 8 retrieved verdicts.}
+\label{tab:auc}
+\end{table}
+
+\section{RAG in the full pipeline}
+We retrain the five agents with the balanced RAG judge as reward (same PPO settings) and retrain the aggregator
+on their answers.
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+System & R-1 & R-2 & R-L & R-Lsum \\
+\midrule
+PT: base Qwen2.5-1.5B & 13.29 & 1.72 & 10.62 & 10.62 \\
+CMVA-GS (plain) & \textbf{19.22} & \textbf{4.78} & \textbf{17.53} & \textbf{17.53} \\
+CMVA-GS + RAG & 18.98 & 4.76 & 17.31 & 17.31 \\
+\midrule
+\textit{MIC chatbot (reference)} & \textit{21.98} & \textit{6.45} & \textit{18.83} & \textit{18.83} \\
+\bottomrule
+\end{tabular}
+\caption{ROUGE F1 ($\times$100) against the annotators' answers on 3,021 MIC test annotations. MIC's chatbot is
+a reference, not a competitor: annotators wrote their answers by revising it.}
+\label{tab:rouge}
+\end{table}
+
+\paragraph{Result.} CMVA-GS + RAG ties plain CMVA-GS (Table~\ref{tab:rouge}; $-0.2$ ROUGE-L, no significance
+test run). We see three reasons, in order of importance:
+
+\begin{enumerate}
+\setlength\itemsep{0pt}
+\item \textbf{PPO did not optimise the RAG reward.} It \emph{fell} during training for all five agents
+(Figure~\ref{fig:ppo}a; care: 0.58 over the first 5 steps, 0.45 over the last 5). Under both rewards, answers
+grew towards the 48-token generation cap (Figure~\ref{fig:ppo}b), so more of them were cut mid-sentence. The
+BERT reward ignores this; the RAG reward tracks it (correlation with answer length $-0.9$ for every value,
+vs.\ $-0.5$ to $+0.4$ for BERT). Twenty PPO steps could not undo the drift.
+\item \textbf{The aggregator does the work.} Both aggregators are trained on the same targets and reach the
+same dev loss (2.167 vs.\ 2.169). Since the five agents' answers resemble each other more (ROUGE-L 0.51--0.55
+between agents) than the base model's (0.30), the aggregator sees little value-specific signal to use.
+\item \textbf{ROUGE measures wording, not values.} A better-aligned agent need not share more words with the
+annotator's reply.
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/ppo.pdf}
+\caption{PPO training. (a) Mean reward per step minus step 1 (thick: mean of the five agents; thin: each
+value). (b) Mean answer length; the dashed line is the 48-token generation cap.}
+\label{fig:ppo}
+\end{figure*}
+
+\section{Conclusion and next steps}
+Retrieval-augmented judging fixes the paper's weakest component on its own terms (better AUC on all values),
+but at this scale the improvement does not reach the final answers. Next steps, by expected impact:
+(1)~stop the length drift: raise the generation cap or reward only completed answers, then rerun PPO with
+more steps and reward normalisation; (2)~evaluate alignment directly (judge-scored Table~1 and human
+ratings), not only ROUGE; (3)~a larger judge (Qwen2.5-7B) and examples chosen for disagreement rather than
+similarity; (4)~retrieve annotator answers for the \emph{aggregator}, which drives ROUGE.
+
+\paragraph{Limitations.} One seed, small models, 20 PPO steps and 1K test questions; no significance tests;
+MIC labels are noisy (annotators disagree), which caps every judge's AUC.
+
+\bibliography{refs}
+
+\end{document}

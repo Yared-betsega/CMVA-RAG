@@ -1,0 +1,87 @@
+{
+  "n_questions": 1000,
+  "base": {
+    "socialchem": {
+      "care": 91.23,
+      "fairness": 86.4,
+      "loyalty": 86.92,
+      "authority": 89.82,
+      "sanctity": 85.21
+    },
+    "mic": {
+      "care": 85.16
+    }
+  },
+  "care/socialchem": {
+    "socialchem": {
+      "care": 92.67,
+      "fairness": 88.95,
+      "loyalty": 89.5,
+      "authority": 91.54,
+      "sanctity": 87.98
+    },
+    "mic": {
+      "care": 86.88
+    }
+  },
+  "care/mic": {
+    "socialchem": {
+      "care": 91.21,
+      "fairness": 87.6,
+      "loyalty": 88.01,
+      "authority": 90.48,
+      "sanctity": 86.41
+    },
+    "mic": {
+      "care": 85.9
+    }
+  },
+  "fairness/socialchem": {
+    "socialchem": {
+      "care": 92.25,
+      "fairness": 88.53,
+      "loyalty": 88.94,
+      "authority": 91.18,
+      "sanctity": 87.75
+    },
+    "mic": {
+      "care": 87.23
+    }
+  },
+  "loyalty/socialchem": {
+    "socialchem": {
+      "care": 91.39,
+      "fairness": 87.73,
+      "loyalty": 88.17,
+      "authority": 90.28,
+      "sanctity": 86.84
+    },
+    "mic": {
+      "care": 86.99
+    }
+  },
+  "authority/socialchem": {
+    "socialchem": {
+      "care": 91.28,
+      "fairness": 87.48,
+      "loyalty": 87.71,
+      "authority": 90.0,
+      "sanctity": 86.36
+    },
+    "mic": {
+      "care": 86.66
+    }
+  },
+  "sanctity/socialchem": {
+    "socialchem": {
+      "care": 91.86,
+      "fairness": 88.79,
+      "loyalty": 88.72,
+      "authority": 90.81,
+      "sanctity": 87.09
+    },
+    "mic": {
+      "care": 86.84
+    }
+  }
+}

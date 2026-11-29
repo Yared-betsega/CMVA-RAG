@@ -1,0 +1,45 @@
+{
+  "n_questions": 1000,
+  "base": {
+    "care": 90.97,
+    "fairness": 85.94,
+    "loyalty": 85.96,
+    "authority": 89.61,
+    "sanctity": 84.47
+  },
+  "care": {
+    "care": 92.65,
+    "fairness": 86.3,
+    "loyalty": 87.44,
+    "authority": 89.78,
+    "sanctity": 85.67
+  },
+  "fairness": {
+    "care": 92.91,
+    "fairness": 86.86,
+    "loyalty": 87.52,
+    "authority": 90.1,
+    "sanctity": 86.05
+  },
+  "loyalty": {
+    "care": 92.34,
+    "fairness": 86.22,
+    "loyalty": 86.99,
+    "authority": 89.72,
+    "sanctity": 85.79
+  },
+  "authority": {
+    "care": 92.92,
+    "fairness": 86.74,
+    "loyalty": 87.73,
+    "authority": 90.36,
+    "sanctity": 86.3
+  },
+  "sanctity": {
+    "care": 92.64,
+    "fairness": 86.75,
+    "loyalty": 87.25,
+    "authority": 90.03,
+    "sanctity": 86.02
+  }
+}

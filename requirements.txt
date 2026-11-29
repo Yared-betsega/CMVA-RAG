@@ -1,0 +1,12 @@
+torch
+transformers==4.46.3
+trl==0.11.4          # classic PPOTrainer: takes any Python reward via step()
+peft==0.13.2
+accelerate>=0.34,<1.2
+datasets
+scikit-learn
+pandas
+pyyaml
+matplotlib
+rouge-score
+sentence-transformers==3.3.1

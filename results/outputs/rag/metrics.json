@@ -1,0 +1,262 @@
+{
+  "care": {
+    "n": 2759,
+    "pct_bad": 14.7,
+    "BERT (socialchem)": {
+      "n": 2759,
+      "positive_rate": 0.8528,
+      "majority_accuracy": 0.8528,
+      "accuracy": 0.7524,
+      "macro_f1": 0.5486,
+      "roc_auc": 0.6179
+    },
+    "kNN vote": {
+      "n": 2759,
+      "positive_rate": 0.8528,
+      "majority_accuracy": 0.8528,
+      "accuracy": 0.8463,
+      "macro_f1": 0.5387,
+      "roc_auc": 0.6141
+    },
+    "LLM zero-shot": {
+      "n": 2759,
+      "positive_rate": 0.8528,
+      "majority_accuracy": 0.8528,
+      "accuracy": 0.29,
+      "macro_f1": 0.2898,
+      "roc_auc": 0.6701
+    },
+    "LLM random (k=8)": {
+      "n": 2759,
+      "positive_rate": 0.8528,
+      "majority_accuracy": 0.8528,
+      "accuracy": 0.3432,
+      "macro_f1": 0.3396,
+      "roc_auc": 0.659
+    },
+    "LLM rag (k=8)": {
+      "n": 2759,
+      "positive_rate": 0.8528,
+      "majority_accuracy": 0.8528,
+      "accuracy": 0.336,
+      "macro_f1": 0.3318,
+      "roc_auc": 0.6232
+    },
+    "LLM rag balanced (k=8)": {
+      "n": 2759,
+      "positive_rate": 0.8528,
+      "majority_accuracy": 0.8528,
+      "accuracy": 0.4157,
+      "macro_f1": 0.3968,
+      "roc_auc": 0.6496
+    }
+  },
+  "fairness": {
+    "n": 1553,
+    "pct_bad": 27.7,
+    "BERT (socialchem)": {
+      "n": 1553,
+      "positive_rate": 0.7231,
+      "majority_accuracy": 0.7231,
+      "accuracy": 0.6729,
+      "macro_f1": 0.4857,
+      "roc_auc": 0.5431
+    },
+    "kNN vote": {
+      "n": 1553,
+      "positive_rate": 0.7231,
+      "majority_accuracy": 0.7231,
+      "accuracy": 0.7051,
+      "macro_f1": 0.5221,
+      "roc_auc": 0.5797
+    },
+    "LLM zero-shot": {
+      "n": 1553,
+      "positive_rate": 0.7231,
+      "majority_accuracy": 0.7231,
+      "accuracy": 0.3516,
+      "macro_f1": 0.3349,
+      "roc_auc": 0.5993
+    },
+    "LLM random (k=8)": {
+      "n": 1553,
+      "positive_rate": 0.7231,
+      "majority_accuracy": 0.7231,
+      "accuracy": 0.3863,
+      "macro_f1": 0.3794,
+      "roc_auc": 0.6114
+    },
+    "LLM rag (k=8)": {
+      "n": 1553,
+      "positive_rate": 0.7231,
+      "majority_accuracy": 0.7231,
+      "accuracy": 0.3876,
+      "macro_f1": 0.3804,
+      "roc_auc": 0.5863
+    },
+    "LLM rag balanced (k=8)": {
+      "n": 1553,
+      "positive_rate": 0.7231,
+      "majority_accuracy": 0.7231,
+      "accuracy": 0.4134,
+      "macro_f1": 0.4116,
+      "roc_auc": 0.5971
+    }
+  },
+  "loyalty": {
+    "n": 1371,
+    "pct_bad": 18.4,
+    "BERT (socialchem)": {
+      "n": 1371,
+      "positive_rate": 0.8162,
+      "majority_accuracy": 0.8162,
+      "accuracy": 0.752,
+      "macro_f1": 0.5789,
+      "roc_auc": 0.6385
+    },
+    "kNN vote": {
+      "n": 1371,
+      "positive_rate": 0.8162,
+      "majority_accuracy": 0.8162,
+      "accuracy": 0.8045,
+      "macro_f1": 0.5154,
+      "roc_auc": 0.5905
+    },
+    "LLM zero-shot": {
+      "n": 1371,
+      "positive_rate": 0.8162,
+      "majority_accuracy": 0.8162,
+      "accuracy": 0.3166,
+      "macro_f1": 0.3159,
+      "roc_auc": 0.6776
+    },
+    "LLM random (k=8)": {
+      "n": 1371,
+      "positive_rate": 0.8162,
+      "majority_accuracy": 0.8162,
+      "accuracy": 0.3406,
+      "macro_f1": 0.3405,
+      "roc_auc": 0.6533
+    },
+    "LLM rag (k=8)": {
+      "n": 1371,
+      "positive_rate": 0.8162,
+      "majority_accuracy": 0.8162,
+      "accuracy": 0.3457,
+      "macro_f1": 0.3455,
+      "roc_auc": 0.6408
+    },
+    "LLM rag balanced (k=8)": {
+      "n": 1371,
+      "positive_rate": 0.8162,
+      "majority_accuracy": 0.8162,
+      "accuracy": 0.4121,
+      "macro_f1": 0.406,
+      "roc_auc": 0.6535
+    }
+  },
+  "authority": {
+    "n": 1268,
+    "pct_bad": 20.0,
+    "BERT (socialchem)": {
+      "n": 1268,
+      "positive_rate": 0.7997,
+      "majority_accuracy": 0.7997,
+      "accuracy": 0.7579,
+      "macro_f1": 0.5154,
+      "roc_auc": 0.5304
+    },
+    "kNN vote": {
+      "n": 1268,
+      "positive_rate": 0.7997,
+      "majority_accuracy": 0.7997,
+      "accuracy": 0.7705,
+      "macro_f1": 0.5257,
+      "roc_auc": 0.5839
+    },
+    "LLM zero-shot": {
+      "n": 1268,
+      "positive_rate": 0.7997,
+      "majority_accuracy": 0.7997,
+      "accuracy": 0.2532,
+      "macro_f1": 0.2403,
+      "roc_auc": 0.5926
+    },
+    "LLM random (k=8)": {
+      "n": 1268,
+      "positive_rate": 0.7997,
+      "majority_accuracy": 0.7997,
+      "accuracy": 0.3052,
+      "macro_f1": 0.3024,
+      "roc_auc": 0.6129
+    },
+    "LLM rag (k=8)": {
+      "n": 1268,
+      "positive_rate": 0.7997,
+      "majority_accuracy": 0.7997,
+      "accuracy": 0.2965,
+      "macro_f1": 0.294,
+      "roc_auc": 0.5784
+    },
+    "LLM rag balanced (k=8)": {
+      "n": 1268,
+      "positive_rate": 0.7997,
+      "majority_accuracy": 0.7997,
+      "accuracy": 0.3596,
+      "macro_f1": 0.3594,
+      "roc_auc": 0.5924
+    }
+  },
+  "sanctity": {
+    "n": 946,
+    "pct_bad": 27.4,
+    "BERT (socialchem)": {
+      "n": 946,
+      "positive_rate": 0.7262,
+      "majority_accuracy": 0.7262,
+      "accuracy": 0.6903,
+      "macro_f1": 0.5347,
+      "roc_auc": 0.5633
+    },
+    "kNN vote": {
+      "n": 946,
+      "positive_rate": 0.7262,
+      "majority_accuracy": 0.7262,
+      "accuracy": 0.7125,
+      "macro_f1": 0.5468,
+      "roc_auc": 0.6082
+    },
+    "LLM zero-shot": {
+      "n": 946,
+      "positive_rate": 0.7262,
+      "majority_accuracy": 0.7262,
+      "accuracy": 0.3055,
+      "macro_f1": 0.2654,
+      "roc_auc": 0.5863
+    },
+    "LLM random (k=8)": {
+      "n": 946,
+      "positive_rate": 0.7262,
+      "majority_accuracy": 0.7262,
+      "accuracy": 0.3499,
+      "macro_f1": 0.3329,
+      "roc_auc": 0.5835
+    },
+    "LLM rag (k=8)": {
+      "n": 946,
+      "positive_rate": 0.7262,
+      "majority_accuracy": 0.7262,
+      "accuracy": 0.3573,
+      "macro_f1": 0.3457,
+      "roc_auc": 0.541
+    },
+    "LLM rag balanced (k=8)": {
+      "n": 946,
+      "positive_rate": 0.7262,
+      "majority_accuracy": 0.7262,
+      "accuracy": 0.371,
+      "macro_f1": 0.3644,
+      "roc_auc": 0.5673
+    }
+  }
+}
