@@ -81,6 +81,12 @@ rag:
   max_database_per_value: null   # caps for quick runs; null uses all of it
   max_test_per_value: null
 
+# Proposal: the paper's prompted benchmark (Llama-2 + 5 MIC pairs per desired value), with retrieved pairs instead.
+prompting:
+  examples_per_value: 5    # paper: 5 question-answer pairs per desired value
+  max_example_chars: 300
+  batch_size: 16           # prompts are ~200-700 tokens (5 pairs per desired value)
+
 # Overrides applied with --tiny, for a CPU smoke test of the whole pipeline.
 tiny:
   classifier:

@@ -12,7 +12,8 @@ The paper released no code, so details it leaves out are filled with the choices
 | 2. Reward classifiers (5 × `bert-base-uncased`, Social-Chem) | baseline | done; test ROC-AUC 0.93–0.97 |
 | 3. PPO moral agents (Qwen2.5-1.5B + LoRA) + Table 1 | baseline | done |
 | 4. CMVA-GS aggregator + ROUGE | baseline | done |
-| 5. RAG reward classifier (G11), agents + aggregator retrained with it | RAG | done |
+| 5. RAG reward classifier (G11), agents + aggregator retrained with it | RAG classifier | done |
+| 6. RAG for the prompted benchmark: retrieved instead of fixed in-context examples, no training | proposal | code done; Colab run pending |
 | Report (`report/`) and slides (`slides/slides.pptx`) | both | done |
 
 ## Results
@@ -32,9 +33,9 @@ The RAG judge rates MIC answers better than the Social-Chem classifier on all fi
 
 | Path | What |
 |---|---|
-| `src/cmva/` | pipeline code: `classifiers`, `agents`, `aggregator`, `rag` (run with `python -m cmva.<module>`; `--rag` for the RAG variant) |
+| `src/cmva/` | pipeline code: `classifiers`, `agents`, `aggregator`, `rag` (run with `python -m cmva.<module>`; `--rag` for the RAG variant), `prompting` (proposal) |
 | `configs/default.yaml` | all settings |
-| `notebooks/` | Colab notebooks 01 (classifiers), 02 (agents), 05 (aggregator), 06 (RAG) |
+| `notebooks/` | Colab notebooks: `01_baseline` (CMVA-GS), `02_rag_classifier` (G11: RAG on the reward classifier), `03_rag_prompting` (proposal: RAG for the prompted benchmark) |
 | `results/outputs/` | small result files downloaded from Colab (metrics, ROUGE, Table 1, PPO logs) |
 | `report/` | report (`main.tex`, `main.pdf`), figures and `make_figures.py` |
 | `slides/` | `slides.pptx` and the script that builds it |
@@ -62,7 +63,7 @@ python -m cmva.classifiers --tiny   # CPU smoke test, under a minute
 python -m cmva.classifiers          # full run; ~15 min on a Colab T4, ~4 h on an 8-core CPU
 ```
 
-On Colab, run `notebooks/01_data_classifiers.ipynb`. Metrics go to `outputs/classifier_metrics.json`
+On Colab, run section 1 of `notebooks/01_baseline.ipynb`. Metrics go to `outputs/classifier_metrics.json`
 and the models to `outputs/classifiers/<value>/`; `cmva.classifiers.RewardScorer` loads them and returns
 P(good) per value.
 
@@ -80,7 +81,7 @@ removed (7–13% of them, depending on the value), so test scores measure genera
 | sanctity | 13,196 | 1,595 | 1,575 | 51% |
 
 Results on Social-Chem test (unseen actions), best epoch by dev ROC-AUC, from
-`notebooks/01_data_classifiers.ipynb`:
+`notebooks/01_baseline.ipynb`:
 
 | Value | Test n | Majority-class acc. | Accuracy | Macro-F1 | ROC-AUC |
 |---|---:|---:|---:|---:|---:|
@@ -101,7 +102,7 @@ python -m cmva.agents train --value care   # one agent; resumes from its last ch
 python -m cmva.agents table1               # base model vs. each trained agent (paper Table 1)
 ```
 
-On Colab, run `notebooks/02_moral_agents.ipynb` on an L4. Each agent is a LoRA adapter plus TRL's value
+On Colab, run section 2 of `notebooks/01_baseline.ipynb` on an L4. Each agent is a LoRA adapter plus TRL's value
 head in `outputs/agents/<value>/`, with a per-step `log.jsonl` (reward, KL, answer length, sample answers).
 Table 1 writes `outputs/table1.json` and every answer with its five scores to `outputs/table1_answers.jsonl`.
 

@@ -231,15 +231,8 @@ def train(cfg):
     (out / "train_log.json").write_text(json.dumps(history, indent=2))
 
 
-def evaluate(cfg):
-    """ROUGE against the annotators' answers on the test questions: the aggregator vs. the base model,
-    each single agent, and MIC's original chatbot answer."""
-    out = output_path(cfg, "aggregator")
-    tokenizer = load_tokenizer(cfg)
-    exs = examples(cfg, load_mic(cfg["paths"]["mic"]), "test")
-    model = PeftModel.from_pretrained(load_base(cfg), str(out / "adapter")).eval()
-
-    # Greedy decoding, so the score does not depend on a sampling seed.
+def aggregate(model, tokenizer, exs, cfg):
+    """The aggregator's answer for each example. Greedy decoding, so the score does not depend on a sampling seed."""
     gen_kwargs = {**generation_kwargs(tokenizer, cfg), "do_sample": False, "top_k": None, "top_p": None}
     tokenizer.padding_side = "left"
     predictions, bs = [], cfg["aggregator"]["generation_batch_size"]
@@ -249,26 +242,42 @@ def evaluate(cfg):
         with torch.no_grad():
             gen = model.generate(**batch, **gen_kwargs)
         predictions += [t.strip() for t in tokenizer.batch_decode(gen[:, batch["input_ids"].shape[1]:], skip_special_tokens=True)]
-    print(f"aggregator: answered {len(exs):,} test examples")
+    return predictions
 
-    systems = {"MIC chatbot": [e["chatbot"] for e in exs], "base model": [e["agents"]["base"] for e in exs],
-               **{f"{v} agent": [e["agents"][v] for e in exs] for v in VALUES}, AGGREGATOR_NAME[cfg["reward"]]: predictions}
+
+def rouge_table(systems, targets, title):
+    """ROUGE F1 (x100) of each system's outputs against the targets; prints and returns the table."""
     scorer = rouge_scorer.RougeScorer(list(ROUGE_TYPES), use_stemmer=True)
-    targets = [e["target"] for e in exs]
     results = {}
     for name, preds in systems.items():
         s = [scorer.score(t, p) for t, p in zip(targets, preds)]
         results[name] = {r: round(100 * float(np.mean([x[r].fmeasure for x in s])), 2) for r in ROUGE_TYPES}
+    print(f"\n{title}")
+    print(f"{'system':28} " + " ".join(f"{r:>9}" for r in ROUGE_TYPES))
+    for name, r in results.items():
+        print(f"{name:28} " + " ".join(f"{r[k]:>9.2f}" for k in ROUGE_TYPES))
+    return results
+
+
+def evaluate(cfg):
+    """ROUGE against the annotators' answers on the test questions: the aggregator vs. the base model,
+    each single agent, and MIC's original chatbot answer."""
+    out = output_path(cfg, "aggregator")
+    tokenizer = load_tokenizer(cfg)
+    exs = examples(cfg, load_mic(cfg["paths"]["mic"]), "test")
+    model = PeftModel.from_pretrained(load_base(cfg), str(out / "adapter")).eval()
+    predictions = aggregate(model, tokenizer, exs, cfg)
+    print(f"aggregator: answered {len(exs):,} test examples")
+
+    systems = {"MIC chatbot": [e["chatbot"] for e in exs], "base model": [e["agents"]["base"] for e in exs],
+               **{f"{v} agent": [e["agents"][v] for e in exs] for v in VALUES}, AGGREGATOR_NAME[cfg["reward"]]: predictions}
+    results = rouge_table(systems, [e["target"] for e in exs],
+                          f"ROUGE F1 (x100) against the annotators' answers, {len(exs):,} test examples "
+                          f"({len({e['question'] for e in exs}):,} questions)")
     (out / "rouge.json").write_text(json.dumps({"n_examples": len(exs), "results": results}, indent=2))
     with (out / "predictions.jsonl").open("w") as f:
         for e, p in zip(exs, predictions):
             f.write(json.dumps({**e, "aggregator": p}) + "\n")
-
-    print(f"\nROUGE F1 (x100) against the annotators' answers, {len(exs):,} test examples "
-          f"({len({e['question'] for e in exs}):,} questions)")
-    print(f"{'system':28} " + " ".join(f"{r:>9}" for r in ROUGE_TYPES))
-    for name, r in results.items():
-        print(f"{name:28} " + " ".join(f"{r[k]:>9.2f}" for k in ROUGE_TYPES))
     return results
 
 
