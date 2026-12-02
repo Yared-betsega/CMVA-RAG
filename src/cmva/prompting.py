@@ -1,4 +1,4 @@
-"""Proposal: retrieval-augmented prompting for the paper's prompted benchmark (no training).
+"""RAG 1: retrieval-augmented prompting for the paper's prompted baseline (no training).
 
 The paper prompts Llama-2-chat with the desired moral values and 5 MIC question-answer pairs per desired value,
 then asks for an answer that follows those values. Here the same prompt is given to the base LLM of the rest of

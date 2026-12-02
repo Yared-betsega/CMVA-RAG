@@ -1,0 +1,35 @@
+{
+  "n_examples": 3021,
+  "results": {
+    "plain": {
+      "rouge1": 14.73,
+      "rouge2": 2.31,
+      "rougeL": 11.64,
+      "rougeLsum": 11.64
+    },
+    "values only": {
+      "rouge1": 13.99,
+      "rouge2": 2.24,
+      "rougeL": 11.19,
+      "rougeLsum": 11.2
+    },
+    "fixed examples (paper)": {
+      "rouge1": 14.6,
+      "rouge2": 2.43,
+      "rougeL": 12.2,
+      "rougeLsum": 12.21
+    },
+    "retrieved examples (ours)": {
+      "rouge1": 15.3,
+      "rouge2": 2.88,
+      "rougeL": 12.87,
+      "rougeLsum": 12.87
+    },
+    "nearest answer (no LLM)": {
+      "rouge1": 14.41,
+      "rouge2": 2.27,
+      "rougeL": 12.6,
+      "rougeLsum": 12.6
+    }
+  }
+}

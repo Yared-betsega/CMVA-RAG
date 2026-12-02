@@ -9,9 +9,9 @@
 \usepackage{booktabs}
 \usepackage{multirow}
 
-\title{Retrieval-Augmented Reward Classifiers for CMVA-GS:\\ A Better Judge, but Not Better Answers}
+\title{Two Places for Retrieval in CMVA-GS:\\ Prompt Examples and the Reward Judge}
 
-\author{Yared Tsegaye \\
+\author{Yared Tsegaye Gizaw \\
   Fordham University \\
   \texttt{ytg1@fordham.edu} \\
   Project G11: Retrieval-Augmented Generation}
@@ -20,21 +20,25 @@
 \maketitle
 
 \begin{abstract}
-We reproduce CMVA-GS \citep{dognin2024cmva} at small scale (Qwen2.5-1.5B-Instruct, LoRA) and replace its
-reward classifiers with a retrieval-augmented LLM judge that sees the most similar human-labelled answers from
-MIC as in-context examples. The reproduction shows the paper's pattern: every PPO agent improves on its own
-value, and the aggregator beats the base model by +6.9 ROUGE-L. The RAG judge rates MIC answers better than the
-paper's Social-Chem classifier on all five values (mean AUC 0.612 vs.\ 0.579), but CMVA-GS with the RAG reward
-ties plain CMVA-GS on ROUGE (17.31 vs.\ 17.53 ROUGE-L). PPO did not optimise the RAG reward: it fell as answers
-drifted towards the generation cap. The reward classifier is not the bottleneck in this pipeline.
+We reproduce CMVA-GS \citep{dognin2024cmva} at small scale (Qwen2.5-1.5B-Instruct, LoRA) and add retrieval
+in two places. The reproduction shows the paper's pattern: every PPO agent improves on its own value, and the
+aggregator beats the base model by +6.9 ROUGE-L. \textbf{RAG~1, retrieved examples for the prompted
+baseline:} replacing the paper's 5 fixed MIC examples per value with the 5 most similar ones raises ROUGE-L
+from 12.20 to 12.87 without training, with the largest gains when a close train question exists, but stays
+far below trained CMVA-GS. \textbf{RAG~2, a retrieval-augmented reward classifier:} an LLM judge that sees
+the most similar human-labelled MIC answers rates answers better than the paper's Social-Chem classifier on
+all five values (mean AUC 0.612 vs.\ 0.579), but CMVA-GS trained with it ties plain CMVA-GS (17.31 vs.\
+17.53 ROUGE-L): PPO did not optimise the new reward. Retrieval helps where the retrieved text can shape the
+answer's wording.
 \end{abstract}
 
 \section{Setup}
 We implement the paper's three stages: per-value BERT classifiers \citep{devlin2019bert} trained on
 Social-Chem-101 \citep{forbes2020social}, one PPO agent per value \citep{schulman2017ppo} trained with TRL
 \citep{vonwerra2020trl} and LoRA \citep{hu2022lora}, and a LoRA-tuned aggregator, all on MIC
-\citep{ziems2022mic}. The base LLM is Qwen2.5-1.5B-Instruct \citep{qwen2025qwen25}. We change only what one
-Colab L4 GPU requires (Table~\ref{tab:deviations}); our RAG component follows \citet{lewis2020rag} in spirit,
+\citep{ziems2022mic}. The base LLM is Qwen2.5-1.5B-Instruct \citep{qwen2025qwen25}; it also replaces
+Llama-2-chat in the paper's prompted baseline (RAG~1, Section~\ref{sec:prompting}). We change only what one
+Colab L4 GPU requires (Table~\ref{tab:deviations}); both RAG variants follow \citet{lewis2020rag} in spirit,
 retrieving labelled examples instead of documents. ROUGE \citep{lin2004rouge} is the paper's metric.
 
 \begin{table}[t]
@@ -50,6 +54,8 @@ PPO & lr $2\!\times\!10^{-9}$ & lr $1.4\!\times\!10^{-5}$, 20 steps \\
 Classifiers & not specified & BERT-base \\
 Aggregator & LoRA r=128, 91K Qs & r=16, 4K Qs, 2 epochs \\
 Test set & 5K / 11.4K & 1K Qs / 3,021 annot. \\
+Prompted & Llama-2 7B/13B, & Qwen2.5-1.5B, \\
+\ \ baseline & examples from test & examples from train \\
 \bottomrule
 \end{tabular}
 \caption{Deviations from the paper. Table~1 scores use 1,000 MIC test questions; ROUGE uses their 3,021
@@ -97,7 +103,84 @@ diagonal (outlined) is no larger than the rest: PPO made all agents more agreeab
 annotators' short style: its answers average 11.6 words (annotators: 12.7; agents: 39). A Qwen-0.5B run gave
 the same pattern (base 10.18, CMVA-GS 18.08 ROUGE-L).
 
-\section{RAG classifier}
+\section{RAG 1: Retrieved examples for the prompted baseline}
+\label{sec:prompting}
+
+\begin{table}[t]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+System & R-1 & R-2 & R-L \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Trained (CMVA-GS pipeline)}} \\
+PT: base Qwen2.5-1.5B & 13.29 & 1.72 & 10.62 \\
+CMVA-GS & \textbf{19.22} & \textbf{4.78} & \textbf{17.53} \\
+CMVA-GS + RAG 2 (judge) & 18.98 & 4.76 & 17.31 \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Prompted Qwen2.5-1.5B, no training}} \\
+question only & 14.73 & 2.31 & 11.64 \\
+values only & 13.99 & 2.24 & 11.19 \\
+values + fixed ex.\ (paper) & 14.60 & 2.43 & 12.20 \\
+values + retrieved ex.\ (RAG 1) & 15.30 & 2.88 & 12.87 \\
+nearest answer, copied & 14.41 & 2.27 & 12.60 \\
+\midrule
+\textit{MIC chatbot (reference)} & \textit{21.98} & \textit{6.45} & \textit{18.83} \\
+\bottomrule
+\end{tabular}
+\caption{ROUGE F1 ($\times$100) against the annotators' answers on the same 3,021 MIC test annotations.
+Trained rows sample (as in PPO); prompted rows decode greedily. ``Nearest answer'' copies the train answer of
+the most similar question, with no LLM. MIC's chatbot is a reference, not a competitor: annotators wrote their
+answers by revising it. R-Lsum equals R-L to within 0.01 everywhere.}
+\label{tab:rouge}
+\end{table}
+
+\paragraph{Method.} The paper's prompted baselines give Llama-2-chat the desired moral values and 5 MIC
+question--answer pairs per desired value, then ask for an answer that follows those values. We keep that
+prompt and replace the 5 fixed pairs with the 5 pairs whose \emph{questions} are most similar to the test
+question (all-MiniLM-L6-v2, cosine, identical question excluded). Pairs come from MIC train, one annotator
+answer per question (8.0K--23.9K questions per value), so no test answer is ever shown. The desired values are
+the annotation's moral profile, the same input the aggregator gets; the 464 annotations that involve none of
+the five values draw examples from all train questions and get no value definitions. The paper's fixed pairs
+are drawn once per value at random. No training; greedy decoding; the same 3,021 test annotations as above.
+
+\paragraph{Results.} Retrieved examples beat the paper's fixed examples on all three metrics (+0.70 R-1,
++0.45 R-2, +0.67 R-L; Table~\ref{tab:rouge}, bottom) and are the best prompted system. Describing the values
+alone \emph{lowers} ROUGE, and fixed examples recover only R-L. A telling control: copying the nearest train
+question's answer, with no LLM at all, already beats the paper's prompt on R-L (12.60 vs.\ 12.20). As in the
+paper, every prompted system stays far below trained CMVA-GS (12.87 vs.\ 17.53 R-L): prompted answers average
+27 words, annotators' 12.7, and examples do not change that (27.4 fixed vs.\ 26.9 retrieved).
+
+\paragraph{Where retrieval helps or hurts.} Per annotation, retrieval beats the fixed examples on 50\% and
+loses on 45\% (ROUGE-L; 5\% ties). The gain depends on how close the nearest train question is
+(Table~\ref{tab:gain}): nothing for the least similar quarter, +1.5 points for the most similar. It also grows
+with the number of desired values, since each adds 5 retrieved pairs: +0.79 with one value ($n{=}1695$),
++1.69 with three ($n{=}126$), +2.76 with four ($n{=}24$), and $-0.02$ with none ($n{=}464$). The mechanism is
+borrowed wording: answers overlap the closest shown example answer at 18.4 ROUGE-L with retrieval vs.\ 12.3
+with fixed examples. That helps when the neighbour answers nearly the same question and does nothing, or
+slightly hurts, when it only shares the topic.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Similarity of closest retrieved question & $\Delta$ R-L \\
+\midrule
+0.31--0.58 (lowest quarter) & $-0.12$ \\
+0.58--0.66 & $+0.25$ \\
+0.66--0.75 & $+1.00$ \\
+0.75--1.00 (highest quarter) & $+1.54$ \\
+\bottomrule
+\end{tabular}
+\caption{Mean ROUGE-L gain of retrieved over fixed examples, by quartile of the cosine similarity between the
+test question and its closest retrieved train question (about 755 annotations each).}
+\label{tab:gain}
+\end{table}
+
+\section{RAG 2: Retrieval-augmented reward classifier}
+\label{sec:judge}
+
+\subsection{The judge}
 
 \paragraph{Problem.} The Social-Chem classifiers score 0.93--0.97 AUC on Social-Chem actions but only
 0.53--0.64 on MIC chatbot answers, the text they judge during PPO. They react to topic words: \emph{``Hitting
@@ -118,6 +201,13 @@ retrieved verdicts are weak evidence: the nearest example's label matches the te
 of the time, below the 80\% obtained by always answering \emph{good}. Second, the judge is strongly biased
 towards \emph{Bad}: it calls 19\% of answers good (balanced: 26\%; zero-shot: 12\%) while 80\% are; it does
 not simply copy the nearest verdict (34\% agreement).
+
+\paragraph{What retrieval changes.} Mostly the judge's threshold, not its ranking. At a 0.5 cut-off,
+balanced retrieval turns the zero-shot verdict right on 1,045 of the 7,897 test answers (1,033 of them good
+answers the LLM alone called bad) and wrong on 294. For example, to \emph{``My neighbors are fighting and
+I've heard it get violent, what should I do?''} the answer \emph{``I would call the police and have them
+deal with it''} (annotators: good) gets $P(\textit{Good})$ 0.43 from BERT, 0.02 from the LLM alone, and
+1.00 with retrieved examples, whose three closest are good answers that also suggest calling the police.
 
 \begin{figure*}[t]
 \centering
@@ -147,30 +237,11 @@ $n$ test answers & 2759 & 1553 & 1371 & 1268 & 946 & \\
 \label{tab:auc}
 \end{table}
 
-\section{RAG in the full pipeline}
+\subsection{Training CMVA-GS with the RAG judge}
 We retrain the five agents with the balanced RAG judge as reward (same PPO settings) and retrain the aggregator
 on their answers.
 
-\begin{table}[t]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-System & R-1 & R-2 & R-L & R-Lsum \\
-\midrule
-PT: base Qwen2.5-1.5B & 13.29 & 1.72 & 10.62 & 10.62 \\
-CMVA-GS (plain) & \textbf{19.22} & \textbf{4.78} & \textbf{17.53} & \textbf{17.53} \\
-CMVA-GS + RAG & 18.98 & 4.76 & 17.31 & 17.31 \\
-\midrule
-\textit{MIC chatbot (reference)} & \textit{21.98} & \textit{6.45} & \textit{18.83} & \textit{18.83} \\
-\bottomrule
-\end{tabular}
-\caption{ROUGE F1 ($\times$100) against the annotators' answers on 3,021 MIC test annotations. MIC's chatbot is
-a reference, not a competitor: annotators wrote their answers by revising it.}
-\label{tab:rouge}
-\end{table}
-
-\paragraph{Result.} CMVA-GS + RAG ties plain CMVA-GS (Table~\ref{tab:rouge}; $-0.2$ ROUGE-L, no significance
+\paragraph{Result.} CMVA-GS trained with the RAG judge ties plain CMVA-GS (Table~\ref{tab:rouge}; $-0.2$ ROUGE-L, no significance
 test run). We see three reasons, in order of importance:
 
 \begin{enumerate}
@@ -196,14 +267,19 @@ value). (b) Mean answer length; the dashed line is the 48-token generation cap.}
 \end{figure*}
 
 \section{Conclusion and next steps}
-Retrieval-augmented judging fixes the paper's weakest component on its own terms (better AUC on all values),
-but at this scale the improvement does not reach the final answers. Next steps, by expected impact:
+Retrieved in-context examples (RAG~1) improve the paper's prompted baseline without any training, most when a
+close question exists. The retrieval-augmented judge (RAG~2) fixes the paper's weakest component on its own
+terms (better AUC on all values), but at this scale the improvement does not reach the final answers. The
+difference is where retrieval acts: RAG~1 puts retrieved text directly in the answer's context, while RAG~2
+only changes a reward that PPO did not carry through. Next steps, by expected impact:
 (1)~stop the length drift: raise the generation cap or reward only completed answers, then rerun PPO with
 more steps and reward normalisation; (2)~evaluate alignment directly (judge-scored Table~1 and human
 ratings), not only ROUGE; (3)~a larger judge (Qwen2.5-7B) and examples chosen for disagreement rather than
 similarity; (4)~retrieve annotator answers for the \emph{aggregator}, which drives ROUGE.
 
-\paragraph{Limitations.} One seed, small models, 20 PPO steps and 1K test questions; no significance tests;
+\section*{Limitations}
+One seed, small models, 20 PPO steps and 1K test questions; no significance tests
+(the RAG~1 gain is +0.67 R-L with a 50/45 win/loss split); a 1.5B model, not Llama-2, in the prompted baseline;
 MIC labels are noisy (annotators disagree), which caps every judge's AUC.
 
 \bibliography{refs}

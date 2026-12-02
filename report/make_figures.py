@@ -18,7 +18,9 @@ OUT = ROOT / "report" / "figures"
 OUT.mkdir(parents=True, exist_ok=True)
 
 VALUES = ["care", "fairness", "loyalty", "authority", "sanctity"]
-BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"  # categorical slots 1-4, fixed order
+# One meaning per color, shared with slides/make_slides.js: blue = paper / baseline, orange = RAG 1,
+# green = RAG 2 (light green: its unbalanced variant), grey = reference.
+BLUE, GREEN, LIGHT_GREEN, GREY = "#2f6db5", "#3a9a5b", "#9bcfae", "#999999"
 TEXT, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
 plt.rcParams.update({
@@ -40,9 +42,9 @@ def auc_figure():
     """ROC-AUC on MIC test answers per value: the paper's BERT vs the LLM judges."""
     m = json.loads((RES / "rag" / "metrics.json").read_text())
     systems = [("BERT (Social-Chem, paper)", "BERT (socialchem)", BLUE),
-               ("LLM + RAG (k=8)", "LLM rag (k=8)", ORANGE),
-               ("LLM + RAG balanced (k=8)", "LLM rag balanced (k=8)", AQUA),
-               ("LLM zero-shot", "LLM zero-shot", YELLOW)]
+               ("LLM + RAG (k=8)", "LLM rag (k=8)", LIGHT_GREEN),
+               ("LLM + RAG balanced (k=8, RAG 2)", "LLM rag balanced (k=8)", GREEN),
+               ("LLM zero-shot", "LLM zero-shot", GREY)]
     fig, ax = plt.subplots(figsize=(6.3, 2.3))
     x, w = np.arange(len(VALUES) + 1), 0.19
     for i, (label, key, color) in enumerate(systems):
@@ -63,7 +65,7 @@ def ppo_figure():
     logs = {run: {v: [json.loads(l) for l in (RES / run / v / "log.jsonl").open()] for v in VALUES}
             for run in ("agents", "agents_rag")}
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.3, 2.2))
-    for run, label, color in (("agents", "BERT reward (paper)", BLUE), ("agents_rag", "RAG reward (ours)", ORANGE)):
+    for run, label, color in (("agents", "BERT reward (paper)", BLUE), ("agents_rag", "RAG 2 reward", GREEN)):
         delta = np.array([[s["reward"] - log[0]["reward"] for s in log] for log in logs[run].values()])
         tokens = np.array([[s["answer_tokens"] for s in log] for log in logs[run].values()])
         steps = np.arange(1, delta.shape[1] + 1)

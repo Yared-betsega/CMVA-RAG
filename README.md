@@ -12,8 +12,8 @@ The paper released no code, so details it leaves out are filled with the choices
 | 2. Reward classifiers (5 × `bert-base-uncased`, Social-Chem) | baseline | done; test ROC-AUC 0.93–0.97 |
 | 3. PPO moral agents (Qwen2.5-1.5B + LoRA) + Table 1 | baseline | done |
 | 4. CMVA-GS aggregator + ROUGE | baseline | done |
-| 5. RAG reward classifier (G11), agents + aggregator retrained with it | RAG classifier | done |
-| 6. RAG for the prompted benchmark: retrieved instead of fixed in-context examples, no training | proposal | code done; Colab run pending |
+| 5. RAG 1: retrieved instead of fixed in-context examples for the prompted baseline, no training | RAG 1 | done |
+| 6. RAG 2: RAG reward classifier, agents + aggregator retrained with it | RAG 2 | done |
 | Report (`report/`) and slides (`slides/slides.pptx`) | both | done |
 
 ## Results
@@ -22,20 +22,29 @@ ROUGE F1 (×100) against annotator answers, 3,021 MIC test annotations:
 
 | System | R-1 | R-2 | R-L |
 |---|---:|---:|---:|
-| Base Qwen2.5-1.5B | 13.29 | 1.72 | 10.62 |
+| *Trained (CMVA-GS pipeline)* | | | |
+| Base Qwen2.5-1.5B (sampled) | 13.29 | 1.72 | 10.62 |
 | CMVA-GS | 19.22 | 4.78 | 17.53 |
-| CMVA-GS + RAG | 18.98 | 4.76 | 17.31 |
+| CMVA-GS + RAG 2 (RAG reward classifier) | 18.98 | 4.76 | 17.31 |
+| *Prompted Qwen2.5-1.5B, no training* | | | |
+| Question only | 14.73 | 2.31 | 11.64 |
+| Values only | 13.99 | 2.24 | 11.19 |
+| Values + fixed examples (paper) | 14.60 | 2.43 | 12.20 |
+| Values + retrieved examples (RAG 1) | 15.30 | 2.88 | 12.87 |
+| Nearest train answer, copied (no LLM) | 14.41 | 2.27 | 12.60 |
 
-The RAG judge rates MIC answers better than the Social-Chem classifier on all five values (mean ROC-AUC
-0.612 vs 0.579), but end to end it ties plain CMVA-GS. Details and analysis: `report/main.pdf`.
+RAG 1 (retrieved prompt examples): retrieved examples beat the paper's fixed ones (+0.67 ROUGE-L), most when
+a close train question exists, but stay far below trained CMVA-GS.
+RAG 2 (RAG reward classifier): the RAG judge rates MIC answers better than the Social-Chem classifier on all
+five values (mean ROC-AUC 0.612 vs 0.579), but end to end it ties plain CMVA-GS. Details and analysis: `report/main.pdf`.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `src/cmva/` | pipeline code: `classifiers`, `agents`, `aggregator`, `rag` (run with `python -m cmva.<module>`; `--rag` for the RAG variant), `prompting` (proposal) |
+| `src/cmva/` | pipeline code: `classifiers`, `agents`, `aggregator`, `rag` (run with `python -m cmva.<module>`; `--rag` for the RAG variant), `prompting` (RAG 1) |
 | `configs/default.yaml` | all settings |
-| `notebooks/` | Colab notebooks: `01_baseline` (CMVA-GS), `02_rag_classifier` (G11: RAG on the reward classifier), `03_rag_prompting` (proposal: RAG for the prompted benchmark) |
+| `notebooks/` | Colab notebooks: `01_baseline` (CMVA-GS), `02_rag_classifier` (RAG 2: RAG reward classifier), `03_rag_prompting` (RAG 1: retrieved prompt examples) |
 | `results/outputs/` | small result files downloaded from Colab (metrics, ROUGE, Table 1, PPO logs) |
 | `report/` | report (`main.tex`, `main.pdf`), figures and `make_figures.py` |
 | `slides/` | `slides.pptx` and the script that builds it |
